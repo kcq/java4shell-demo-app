@@ -1,0 +1,23 @@
+# Go
+go/chainguard-sandbox
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# TypeScript
+node_modules/
+typescript/dist/
+# Rust
+rust/target/
+rust/gen/target/
+rust/LICENSE
+rust/NOTICE
+typescript/LICENSE
+typescript/NOTICE
+# Python builds
+dist/
+# editors and OS
+.DS_Store
+.idea/
+.vscode/
