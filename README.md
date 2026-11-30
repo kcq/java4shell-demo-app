@@ -1,5 +1,7 @@
 # Java4Shell Demo App
 
+A live playground for the Java4Shell demo app and its virtual patching demo can be created from this Iximiuz Labs playground:  https://labs.iximiuz.com/playgrounds/java4shell-demo-b3269c50 
+
 ## 1. Endpoints
 
 ```
@@ -56,12 +58,6 @@ curl http://127.0.0.1:8080/decode -d 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 ```
 
 ## 3. Demo Virtual Patching for Already Running Java App
-
-Download the Java4Shell virtual patch (if it's not downloaded yet).
-
-```sh
-oras pull ttl.sh/kcq-tmp-data-java-base64-jar:1y
-```
 
 Loads the virtual patching Java agent into an already running app (good when you can't to restart the app).
 

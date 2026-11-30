@@ -161,10 +161,7 @@ public class Demo {
     }
 
     // ====================================================================
-    // WARM-UP: /decode — REVERTED TO 1.3.0 FORM.
-    // The scan loop inside runUserDecodeOnce is byte-identical to 1.3.0
-    // (scan from 0, count all non-sentinel). The legit/oob split that
-    // broke 1.4.0 is NOT here — it happens in the handler instead.
+    // WARM-UP: /decode
     // ====================================================================
     private static void warmupUserDecode() {
         byte[] warmTarget = new byte[TARGET_SIZE];
