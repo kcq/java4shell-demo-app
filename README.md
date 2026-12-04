@@ -75,3 +75,9 @@ Send a malformed base64 string that triggers the vulnerability (you should see `
 curl http://127.0.0.1:8080/decode -d 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' | jq
 ```
 
+## 3. Vulnerability Spec
+
+java4shell.vulnspec.json
+
+
+
