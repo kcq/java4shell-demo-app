@@ -1,6 +1,8 @@
 {
   "vulnspec_version": "0.1",
   "id": "VULNSPEC-2026-Java4Shell",
+  "profile": "formal",
+  "patch_status": "patch_available",
   "aliases": [
     "CVE-2026-114938",
     "JDK-8393212"
@@ -88,25 +90,6 @@
           {
             "path": "src/java.base/share/classes/java/util/Base64.java",
             "blob_sha1": "63023de8cb5604ed213af4ee202a2744bbcdb976"
-          }
-        ]
-      },
-      {
-        "id": "spring-7.0.9",
-        "repo": "https://github.com/spring-projects/spring-security",
-        "revision": "53ec868598b35fbada72f8d88cc86e4bde628956",
-        "tag": "7.0.9",
-        "version": "7.0.9",
-        "description": "The dependent project whose Basic authentication filter reaches the decoder.",
-        "role": "dependent_application",
-        "files": [
-          {
-            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
-            "blob_sha1": "6df7ca3d578668ea5acb54b131e5cd3866337886"
-          },
-          {
-            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationFilter.java",
-            "blob_sha1": "36e3048ae7fd8c9b366741c02d454957044de621"
           }
         ]
       },
@@ -230,7 +213,13 @@
       "signature": "int decodeBlock(byte[] src, int sp, int sl, byte[] dst, int dp, boolean isURL, boolean isMIME)",
       "note": "@IntrinsicCandidate whose C2 intrinsic is the faulty stub; reached from decode0.",
       "source_ref": "jdk17u-ga",
-      "form": "intrinsic_candidate"
+      "form": "intrinsic_candidate",
+      "runtime_target": {
+        "kind": "jvm_method",
+        "class": "java/util/Base64$Decoder",
+        "method": "decodeBlock",
+        "descriptor": "([BII[BIZZ)I"
+      }
     }
   ],
   "flaws": [
@@ -388,7 +377,7 @@
       "where": "loc-stub"
     }
   ],
-  "entry_points": [
+  "entrypoints": [
     {
       "id": "ep-api",
       "type": "library_api",
@@ -551,7 +540,6 @@
       },
       "exposed_by": [
         {
-          "relation": "self",
           "basis": "verified_in_source",
           "package": {
             "ecosystem": "OpenJDK",
@@ -563,82 +551,22 @@
           "note": "java.util.Base64.Decoder is public API in module java.base."
         }
       ],
-      "paths": [
-        "path-api-bytes",
-        "path-api-string",
-        "path-api-pair",
-        "path-api-buffer",
-        "path-api-buffer-copy"
+      "flows": [
+        "flow-api-bytes",
+        "flow-api-string",
+        "flow-api-pair",
+        "flow-api-buffer",
+        "flow-api-buffer-copy"
       ],
       "influence": [
         "data_selection",
         "resource_properties"
       ]
-    },
-    {
-      "id": "ep-http-basic",
-      "type": "http.api",
-      "reaches": [
-        "loc-intrinsic-candidate"
-      ],
-      "paths": [
-        "path-basic"
-      ],
-      "access_required": "none",
-      "trust": "untrusted",
-      "metadata": {
-        "http": {
-          "attacker_controls": "request",
-          "carries": [
-            {
-              "in": "header",
-              "name": "Authorization",
-              "format": "Basic <base64>"
-            }
-          ],
-          "carriers_complete": false
-        }
-      },
-      "exposed_by": [
-        {
-          "relation": "dependent",
-          "basis": "verified_in_source",
-          "package": {
-            "ecosystem": "Maven",
-            "name": "org.springframework.security:spring-security-web",
-            "namespace": "org.springframework.security.web.authentication.www",
-            "version": "7.0.9"
-          },
-          "location": {
-            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
-            "language": "java",
-            "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.decode",
-            "signature": "private byte[] decode(byte[] base64Token)",
-            "lines": {
-              "start_line": 104,
-              "end_line": 111
-            },
-            "parameters": [
-              {
-                "name": "base64Token",
-                "index": 0,
-                "type": "byte[]",
-                "role": "tainted"
-              }
-            ],
-            "source_ref": "spring-7.0.9"
-          },
-          "note": "BasicAuthenticationFilter.doFilterInternal calls the converter, which passes the text after 'Basic' to Base64.getDecoder().decode while building the credentials to check."
-        }
-      ],
-      "influence": [
-        "data_selection"
-      ]
     }
   ],
-  "paths": [
+  "reachability_flows": [
     {
-      "id": "path-api-bytes",
+      "id": "flow-api-bytes",
       "from": "ep-api",
       "to": "loc-stub",
       "kind": "taint",
@@ -727,7 +655,13 @@
               "outcome": "Copies into a shorter array when the decoder wrote fewer bytes than allocated.",
               "source_text": "if (ret != dst.length) {"
             }
-          ]
+          ],
+          "runtime_target": {
+            "kind": "jvm_method",
+            "class": "java/util/Base64$Decoder",
+            "method": "decode",
+            "descriptor": "([B)[B"
+          }
         },
         {
           "id": "st-decode0",
@@ -934,7 +868,13 @@
               "note": "The Java loop stores one byte at a time, and the VM checks the array bounds on each.",
               "source_text": "dst[dp++] = (byte)(bits >> 16);"
             }
-          ]
+          ],
+          "runtime_target": {
+            "kind": "jvm_method",
+            "class": "java/util/Base64$Decoder",
+            "method": "decode0",
+            "descriptor": "([BII[B)I"
+          }
         },
         {
           "id": "st-decodeblock",
@@ -1034,7 +974,13 @@
               "outcome": "When the intrinsic is selected the JVM runs the generated stub in place of this body.",
               "source_text": "private int decodeBlock(byte[] src, int sp, int sl, byte[] dst, int dp, boolean isURL, boolean isMIME) {"
             }
-          ]
+          ],
+          "runtime_target": {
+            "kind": "jvm_method",
+            "class": "java/util/Base64$Decoder",
+            "method": "decodeBlock",
+            "descriptor": "([BII[BIZZ)I"
+          }
         },
         {
           "id": "st-stub",
@@ -1331,7 +1277,7 @@
       }
     },
     {
-      "id": "path-api-string",
+      "id": "flow-api-string",
       "from": "ep-api",
       "to": "loc-stub",
       "kind": "taint",
@@ -1368,16 +1314,22 @@
               }
             ]
           },
-          "source_ref": "jdk17u-ga"
+          "source_ref": "jdk17u-ga",
+          "runtime_target": {
+            "kind": "jvm_method",
+            "class": "java/util/Base64$Decoder",
+            "method": "decode",
+            "descriptor": "(Ljava/lang/String;)[B"
+          }
         }
       ],
       "then": {
-        "path": "path-api-bytes",
+        "flow": "flow-api-bytes",
         "at_step": "st-decode-bytes"
       }
     },
     {
-      "id": "path-api-pair",
+      "id": "flow-api-pair",
       "from": "ep-api",
       "to": "loc-stub",
       "kind": "taint",
@@ -1464,16 +1416,22 @@
               "expression": "return decode0(src, 0, src.length, dst);",
               "source_text": "return decode0(src, 0, src.length, dst);"
             }
-          ]
+          ],
+          "runtime_target": {
+            "kind": "jvm_method",
+            "class": "java/util/Base64$Decoder",
+            "method": "decode",
+            "descriptor": "([B[B)I"
+          }
         }
       ],
       "then": {
-        "path": "path-api-bytes",
+        "flow": "flow-api-bytes",
         "at_step": "st-decode0"
       }
     },
     {
-      "id": "path-api-buffer",
+      "id": "flow-api-buffer",
       "from": "ep-api",
       "to": "loc-stub",
       "kind": "taint",
@@ -1568,229 +1526,22 @@
                 }
               }
             }
+          },
+          "runtime_target": {
+            "kind": "jvm_method",
+            "class": "java/util/Base64$Decoder",
+            "method": "decode",
+            "descriptor": "(Ljava/nio/ByteBuffer;)Ljava/nio/ByteBuffer;"
           }
         }
       ],
       "then": {
-        "path": "path-api-bytes",
+        "flow": "flow-api-bytes",
         "at_step": "st-decode0"
       }
     },
     {
-      "id": "path-basic",
-      "from": "ep-http-basic",
-      "to": "loc-stub",
-      "kind": "taint",
-      "steps": [
-        {
-          "id": "st-filter",
-          "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationFilter.java",
-          "language": "java",
-          "function": "org.springframework.security.web.authentication.www.BasicAuthenticationFilter.doFilterInternal",
-          "signature": "void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)",
-          "lines": {
-            "start_line": 191,
-            "end_line": 248
-          },
-          "parameters": [
-            {
-              "name": "request",
-              "type": "jakarta.servlet.http.HttpServletRequest",
-              "index": 0,
-              "role": "tainted"
-            }
-          ],
-          "calls_next": {
-            "line": 194,
-            "expression": "this.authenticationConverter.convert(request)",
-            "via": "interface",
-            "passes": [
-              {
-                "from": "request",
-                "as": "request",
-                "transform": "none"
-              }
-            ]
-          },
-          "source_ref": "spring-7.0.9"
-        },
-        {
-          "id": "st-convert",
-          "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
-          "language": "java",
-          "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.convert",
-          "signature": "UsernamePasswordAuthenticationToken convert(HttpServletRequest request)",
-          "lines": {
-            "start_line": 79,
-            "end_line": 102
-          },
-          "parameters": [
-            {
-              "name": "request",
-              "type": "jakarta.servlet.http.HttpServletRequest",
-              "index": 0,
-              "role": "tainted"
-            }
-          ],
-          "only_if": {
-            "form": "condition",
-            "expr": "The Authorization header is present, starts with Basic ignoring case, and is longer than the scheme name.",
-            "structured": {
-              "all_of": [
-                {
-                  "compare": {
-                    "op": "eq",
-                    "left": {
-                      "term": "t-auth-present"
-                    },
-                    "right": {
-                      "const": true
-                    }
-                  }
-                },
-                {
-                  "compare": {
-                    "op": "eq",
-                    "left": {
-                      "term": "t-auth-basic"
-                    },
-                    "right": {
-                      "const": true
-                    }
-                  }
-                },
-                {
-                  "compare": {
-                    "op": "eq",
-                    "left": {
-                      "term": "t-auth-bare"
-                    },
-                    "right": {
-                      "const": false
-                    }
-                  }
-                }
-              ]
-            }
-          },
-          "calls_next": {
-            "line": 92,
-            "expression": "decode(base64Token)",
-            "via": "direct",
-            "passes": [
-              {
-                "from": "request.getHeader(AUTHORIZATION).trim().substring(6)",
-                "as": "base64Token",
-                "transform": "extract",
-                "note": "the text after the scheme, as UTF-8 bytes"
-              }
-            ]
-          },
-          "source_ref": "spring-7.0.9",
-          "operations": [
-            {
-              "id": "op-header-present",
-              "kind": "validate",
-              "line": 81,
-              "expression": "if (header == null)",
-              "source_text": "if (header == null) {",
-              "guard": {
-                "compare": {
-                  "op": "eq",
-                  "left": {
-                    "term": "t-auth-present"
-                  },
-                  "right": {
-                    "const": true
-                  }
-                }
-              },
-              "outcome": "Returns null (no credentials) when the header is missing, so nothing is decoded.",
-              "source_ref": "spring-7.0.9"
-            },
-            {
-              "id": "op-starts-basic",
-              "kind": "validate",
-              "line": 85,
-              "expression": "if (!StringUtils.startsWithIgnoreCase(header, AUTHENTICATION_SCHEME_BASIC))",
-              "source_text": "if (!StringUtils.startsWithIgnoreCase(header, AUTHENTICATION_SCHEME_BASIC)) {",
-              "guard": {
-                "compare": {
-                  "op": "eq",
-                  "left": {
-                    "term": "t-auth-basic"
-                  },
-                  "right": {
-                    "const": true
-                  }
-                }
-              },
-              "outcome": "Returns null for any other scheme, so the Base64 decoder is not reached.",
-              "source_ref": "spring-7.0.9"
-            },
-            {
-              "id": "op-bare-scheme",
-              "kind": "validate",
-              "line": 88,
-              "expression": "if (header.equalsIgnoreCase(AUTHENTICATION_SCHEME_BASIC))",
-              "source_text": "if (header.equalsIgnoreCase(AUTHENTICATION_SCHEME_BASIC)) {",
-              "guard": {
-                "compare": {
-                  "op": "eq",
-                  "left": {
-                    "term": "t-auth-bare"
-                  },
-                  "right": {
-                    "const": false
-                  }
-                }
-              },
-              "outcome": "Raises BadCredentialsException when the header is only the scheme name, so nothing is decoded.",
-              "source_ref": "spring-7.0.9"
-            }
-          ]
-        },
-        {
-          "id": "st-spring-decode",
-          "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
-          "language": "java",
-          "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.decode",
-          "signature": "byte[] decode(byte[] base64Token)",
-          "lines": {
-            "start_line": 104,
-            "end_line": 111
-          },
-          "parameters": [
-            {
-              "name": "base64Token",
-              "type": "byte[]",
-              "index": 0,
-              "role": "tainted"
-            }
-          ],
-          "calls_next": {
-            "line": 106,
-            "expression": "Base64.getDecoder().decode(base64Token)",
-            "via": "direct",
-            "passes": [
-              {
-                "from": "base64Token",
-                "as": "src",
-                "transform": "none"
-              }
-            ]
-          },
-          "source_ref": "spring-7.0.9"
-        }
-      ],
-      "then": {
-        "path": "path-api-bytes",
-        "at_step": "st-decode-bytes"
-      },
-      "note": "Reaches the JDK only through decode(byte[]). The value is read before any credential is checked."
-    },
-    {
-      "id": "path-api-buffer-copy",
+      "id": "flow-api-buffer-copy",
       "from": "ep-api",
       "to": "loc-stub",
       "kind": "taint",
@@ -1885,14 +1636,20 @@
                 }
               }
             }
+          },
+          "runtime_target": {
+            "kind": "jvm_method",
+            "class": "java/util/Base64$Decoder",
+            "method": "decode",
+            "descriptor": "(Ljava/nio/ByteBuffer;)Ljava/nio/ByteBuffer;"
           }
         }
       ],
       "then": {
-        "path": "path-api-bytes",
+        "flow": "flow-api-bytes",
         "at_step": "st-decode0"
       },
-      "note": "The same entry point and the same decoder, for a buffer that has no backing array (a direct or read-only buffer)."
+      "note": "The same entrypoint and the same decoder, for a buffer that has no backing array (a direct or read-only buffer)."
     }
   ],
   "conditions": [
@@ -2148,7 +1905,7 @@
       },
       "repro_program": {
         "kind": "library_caller",
-        "entry_point": "ep-api",
+        "entrypoint": "ep-api",
         "language": "java",
         "source": "A small program that calls the two-argument decode overload with a destination array that is larger than needed and has been filled with a known pattern, after enough valid decodes at the same call site that the intrinsic is selected. After the call (which is expected to raise an exception for the malformed input) it compares the bytes after the permitted output region with the pattern. A second run with a well-formed input of similar length is the control.",
         "run": {
@@ -2266,14 +2023,14 @@
       ],
       "procedure": {
         "drives": {
-          "entry_point": "ep-api",
+          "entrypoint": "ep-api",
           "flaws": [
             "flaw-underflow",
             "flaw-mask",
             "flaw-oob"
           ],
           "reaches": "st-bounded-corruption",
-          "path": "path-api-pair"
+          "flow": "flow-api-pair"
         },
         "starts": {
           "vantage": "same_process",
@@ -2497,7 +2254,7 @@
       },
       "repro_program": {
         "kind": "library_caller",
-        "entry_point": "ep-api",
+        "entrypoint": "ep-api",
         "language": "java",
         "source": "The same program as repro-bounded, run twice: first as it is, then restarted with the mitigation under test. Both runs use a destination larger than needed that was filled with a known pattern; the program prints the pattern comparison and checks that a well-formed input still decodes to the expected bytes.",
         "run": {
@@ -2638,14 +2395,14 @@
       ],
       "procedure": {
         "drives": {
-          "entry_point": "ep-api",
+          "entrypoint": "ep-api",
           "flaws": [
             "flaw-underflow",
             "flaw-mask",
             "flaw-oob"
           ],
           "reaches": "st-invalid-write",
-          "path": "path-api-pair"
+          "flow": "flow-api-pair"
         },
         "starts": {
           "vantage": "same_process",
@@ -2933,7 +2690,7 @@
       },
       "repro_program": {
         "kind": "library_caller",
-        "entry_point": "ep-api",
+        "entrypoint": "ep-api",
         "language": "java",
         "source": "The same program as repro-bounded, run twice: first as it is, then restarted with the mitigation under test. Both runs use a destination larger than needed that was filled with a known pattern; the program prints the pattern comparison and checks that a well-formed input still decodes to the expected bytes.",
         "run": {
@@ -3074,14 +2831,14 @@
       ],
       "procedure": {
         "drives": {
-          "entry_point": "ep-api",
+          "entrypoint": "ep-api",
           "flaws": [
             "flaw-underflow",
             "flaw-mask",
             "flaw-oob"
           ],
           "reaches": "st-invalid-write",
-          "path": "path-api-pair"
+          "flow": "flow-api-pair"
         },
         "starts": {
           "vantage": "same_process",
@@ -3334,497 +3091,9 @@
       },
       "implementation_status": "described",
       "applies_mitigation": "m-useavx2"
-    },
-    {
-      "id": "repro-mitigation-live",
-      "environment": {
-        "base_image": "any host that satisfies cond-arch and the three CPU features, with an affected JDK build",
-        "component_version": "17.0.21",
-        "platform": {
-          "arch": "x86_64",
-          "os": "linux",
-          "cpu_features": [
-            "avx512f",
-            "avx512bw",
-            "avx512vbmi",
-            "bmi2"
-          ]
-        },
-        "config": [],
-        "satisfies_conditions": [
-          "cond-arch",
-          "cond-avx512f",
-          "cond-avx512bw",
-          "cond-avx512vbmi",
-          "cond-bmi2",
-          "cond-useavx",
-          "cond-intrinsic"
-        ]
-      },
-      "repro_program": {
-        "kind": "library_caller",
-        "entry_point": "ep-api",
-        "language": "java",
-        "source": "The same program as repro-bounded, extended to apply the mitigation to the running process between the baseline run and the second run, and to compare the process identity before and after. It prints the pattern comparison, the mitigation's own counter and a check that a well-formed input still decodes.",
-        "run": {
-          "cmd": "run the program with the JVM flags in environment.config"
-        },
-        "adapter": {
-          "kind": "library_call",
-          "controls": [
-            "s-start",
-            "s-warm",
-            "s-trigger-base",
-            "s-apply",
-            "s-trigger-mit",
-            "s-functional"
-          ],
-          "observes": [
-            "obs-process-up-live",
-            "obs-baseline-changed-live",
-            "obs-identity-before-live",
-            "obs-mitigation-present-live",
-            "obs-trigger-sent-live",
-            "obs-prevented-live",
-            "obs-mitigation-ran-live",
-            "obs-functional-ok-live",
-            "obs-same-process-live"
-          ],
-          "note": "Described: the program does not exist as an artifact yet.",
-          "bindings": [
-            {
-              "ref": "s-start",
-              "via": {
-                "kind": "function_call",
-                "target": "the harness program, one call per step"
-              }
-            },
-            {
-              "ref": "s-warm",
-              "via": {
-                "kind": "function_call",
-                "target": "the harness program, one call per step"
-              }
-            },
-            {
-              "ref": "s-trigger-base",
-              "via": {
-                "kind": "function_call",
-                "target": "the harness program, one call per step"
-              }
-            },
-            {
-              "ref": "s-apply",
-              "via": {
-                "kind": "function_call",
-                "target": "the harness program, one call per step"
-              }
-            },
-            {
-              "ref": "s-trigger-mit",
-              "via": {
-                "kind": "function_call",
-                "target": "the harness program, one call per step"
-              }
-            },
-            {
-              "ref": "s-functional",
-              "via": {
-                "kind": "function_call",
-                "target": "the harness program, one call per step"
-              }
-            },
-            {
-              "ref": "obs-process-up-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            },
-            {
-              "ref": "obs-baseline-changed-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            },
-            {
-              "ref": "obs-identity-before-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            },
-            {
-              "ref": "obs-mitigation-present-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            },
-            {
-              "ref": "obs-trigger-sent-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            },
-            {
-              "ref": "obs-prevented-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            },
-            {
-              "ref": "obs-mitigation-ran-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            },
-            {
-              "ref": "obs-functional-ok-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            },
-            {
-              "ref": "obs-same-process-live",
-              "via": {
-                "kind": "stdout",
-                "target": "the harness program, one line per observation"
-              }
-            }
-          ]
-        }
-      },
-      "tainted_input": {
-        "id": "in-padded-tail",
-        "value_type": "byte[]",
-        "sent_as": "function_argument",
-        "encoding": "generator",
-        "generator": "Base64 text whose last block is shorter than 4 characters and ends in padding, preceded by enough complete blocks that the vector path is taken. Exact lengths differ between release families and are found by the verifier."
-      },
-      "supporting_inputs": [
-        {
-          "id": "in-valid-long",
-          "role": "warm_up",
-          "sent_as": "function_argument",
-          "value_type": "byte[]",
-          "encoding": "generator",
-          "generator": "Well-formed Base64 text long enough to take the vector path, decoded repeatedly until the intrinsic is selected at this call site.",
-          "purpose": "Gets the JVM into the state in cond-intrinsic-selected; it does not prove it."
-        },
-        {
-          "id": "in-valid-control",
-          "role": "baseline",
-          "sent_as": "function_argument",
-          "value_type": "byte[]",
-          "encoding": "generator",
-          "generator": "Well-formed Base64 text of similar length, with the same destination setup.",
-          "purpose": "Control: the bytes after the output must be unchanged and no exception raised."
-        }
-      ],
-      "procedure": {
-        "drives": {
-          "entry_point": "ep-api",
-          "flaws": [
-            "flaw-underflow",
-            "flaw-mask",
-            "flaw-oob"
-          ],
-          "reaches": "st-invalid-write",
-          "path": "path-api-pair"
-        },
-        "starts": {
-          "vantage": "same_process",
-          "conditions_met": [
-            "cond-arch",
-            "cond-avx512f",
-            "cond-avx512bw",
-            "cond-avx512vbmi",
-            "cond-bmi2",
-            "cond-useavx",
-            "cond-intrinsic"
-          ],
-          "description": "A JVM started with the flags in environment.config; nothing decoded yet."
-        },
-        "steps": [
-          {
-            "id": "s-start",
-            "type": "start",
-            "purpose": "setup",
-            "actor": "harness",
-            "process": "repro_program",
-            "expect": [
-              {
-                "on": "process_state",
-                "op": "equals",
-                "value": "running",
-                "id": "obs-process-up-live",
-                "evidence_role": "control"
-              }
-            ]
-          },
-          {
-            "id": "s-warm",
-            "type": "send",
-            "purpose": "warm_up",
-            "actor": "attacker",
-            "input": "in-valid-long",
-            "to": "ep-api",
-            "repeat": {
-              "times": 20000
-            },
-            "after": [
-              "s-start"
-            ]
-          },
-          {
-            "id": "s-trigger-base",
-            "type": "send",
-            "purpose": "trigger",
-            "actor": "attacker",
-            "input": "in-padded-tail",
-            "to": "ep-api",
-            "after": [
-              "s-warm"
-            ]
-          },
-          {
-            "id": "s-observe-base",
-            "type": "observe",
-            "purpose": "observe",
-            "actor": "harness",
-            "after": [
-              "s-trigger-base"
-            ],
-            "establishes": [
-              "cond-intrinsic-selected"
-            ],
-            "expect": [
-              {
-                "on": "detected_by",
-                "op": "present",
-                "value": "side_effect",
-                "id": "obs-baseline-changed-live",
-                "evidence_role": "direct_evidence",
-                "evidences": [
-                  "st-invalid-write"
-                ],
-                "dimension": "baseline_vulnerable"
-              }
-            ]
-          },
-          {
-            "id": "s-identity-before",
-            "type": "observe",
-            "purpose": "observe",
-            "actor": "harness",
-            "after": [
-              "s-observe-base"
-            ],
-            "expect": [
-              {
-                "on": "process_identity",
-                "op": "present",
-                "id": "obs-identity-before-live",
-                "evidence_role": "control",
-                "scope": {
-                  "process": "the process that was baseline-tested"
-                }
-              }
-            ]
-          },
-          {
-            "id": "s-apply",
-            "type": "run",
-            "purpose": "setup",
-            "actor": "harness",
-            "process": "repro_program",
-            "after": [
-              "s-identity-before"
-            ],
-            "note": "Apply the mitigation to the running process: no restart."
-          },
-          {
-            "id": "s-presence",
-            "type": "observe",
-            "purpose": "observe",
-            "actor": "harness",
-            "after": [
-              "s-apply"
-            ],
-            "expect": [
-              {
-                "on": "stdout",
-                "op": "matches",
-                "value": "^MITIGATION_LOADED$",
-                "id": "obs-mitigation-present-live",
-                "evidence_role": "mitigation_presence",
-                "dimension": "mitigation_presence"
-              }
-            ]
-          },
-          {
-            "id": "s-trigger-mit",
-            "type": "send",
-            "purpose": "trigger",
-            "actor": "attacker",
-            "input": "in-padded-tail",
-            "to": "ep-api",
-            "after": [
-              "s-presence"
-            ],
-            "expect": [
-              {
-                "on": "stdout",
-                "op": "matches",
-                "value": "^SENT in-padded-tail$",
-                "id": "obs-trigger-sent-live",
-                "evidence_role": "input"
-              }
-            ]
-          },
-          {
-            "id": "s-observe-mit",
-            "type": "observe",
-            "purpose": "observe",
-            "actor": "harness",
-            "after": [
-              "s-trigger-mit"
-            ],
-            "expect": [
-              {
-                "on": "stdout",
-                "op": "matches",
-                "value": "^CHECK_COMPLETE compared=[1-9][0-9]* changed=0$",
-                "id": "obs-prevented-live",
-                "evidence_role": "direct_evidence",
-                "evidences": [
-                  "st-invalid-write"
-                ],
-                "dimension": "property_restored"
-              },
-              {
-                "on": "counter",
-                "op": "gt",
-                "value": 0,
-                "id": "obs-mitigation-ran-live",
-                "evidence_role": "mitigation_execution",
-                "dimension": "mitigation_execution",
-                "type": "integer"
-              }
-            ]
-          },
-          {
-            "id": "s-functional",
-            "type": "send",
-            "purpose": "trigger",
-            "actor": "attacker",
-            "input": "in-valid-control",
-            "to": "ep-api",
-            "after": [
-              "s-observe-mit"
-            ],
-            "expect": [
-              {
-                "on": "stdout",
-                "op": "contains",
-                "value": "VALID_OUTPUT_MATCHES",
-                "id": "obs-functional-ok-live",
-                "evidence_role": "control",
-                "dimension": "functional_preserved"
-              }
-            ]
-          },
-          {
-            "id": "s-identity-after",
-            "type": "observe",
-            "purpose": "observe",
-            "actor": "harness",
-            "after": [
-              "s-functional"
-            ],
-            "expect": [
-              {
-                "on": "process_identity",
-                "op": "equals",
-                "value": "same",
-                "id": "obs-same-process-live",
-                "evidence_role": "control",
-                "dimension": "process_continuity",
-                "scope": {
-                  "process": "the process that was baseline-tested"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "success_check": {
-        "timeout_seconds": 300,
-        "attempts": 3,
-        "reliable": false,
-        "prevented_when": {
-          "all_of": [
-            {
-              "observed": "obs-baseline-changed-live"
-            },
-            {
-              "observed": "obs-mitigation-present-live"
-            },
-            {
-              "observed": "obs-prevented-live"
-            },
-            {
-              "observed": "obs-mitigation-ran-live"
-            },
-            {
-              "observed": "obs-functional-ok-live"
-            },
-            {
-              "observed": "obs-same-process-live"
-            }
-          ]
-        },
-        "preconditions_when": {
-          "observed": "obs-trigger-sent-live"
-        },
-        "infrastructure_failure_when": {
-          "not_observed": "obs-process-up-live"
-        }
-      },
-      "purpose": "mitigation_regression",
-      "targets": [
-        "st-invalid-write"
-      ],
-      "safety": {
-        "destructive": false,
-        "writes_outside_allocation": false,
-        "requires_isolation": true,
-        "may_terminate_process": false,
-        "persistent_changes": false,
-        "external_resources": false,
-        "production_suitable": false,
-        "verified_by": "unverified: the author's statement; the harness policy decides"
-      },
-      "evidence": {
-        "kind": "mitigation_prevention",
-        "method": "baseline run, then the same process with the mitigation applied live, compared, with the process identity checked across the change",
-        "limitations": [
-          "Shows prevention for the tested input shapes and decoder overload only.",
-          "A rejection is attributed to the mitigation only through the mitigation's own counter.",
-          "Process continuity is shown for the tested run, not for every deployment."
-        ]
-      },
-      "implementation_status": "described",
-      "applies_mitigation": "m-virtual-patch"
     }
   ],
-  "patch_status": {
+  "patch_details": {
     "state": "fix_released",
     "as_of": "2026-12-03",
     "covers": "some_affected",
@@ -3983,16 +3252,17 @@
       "assertion": {
         "kind": "function_exists",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
-        "function": "StubGenerator::generate_base64_decodeBlock"
+        "function": "StubGenerator::generate_base64_decodeBlock",
+        "at": "jdk-mainline"
       },
       "verify": {
         "method": "find_function",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "symbol defined at pinned_revision"
       },
       "if_false": "reject_record",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "basis": "symbol_resolution",
       "establishes": "source_fact"
     },
@@ -4002,16 +3272,17 @@
       "assertion": {
         "kind": "code_contains",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
-        "needle": "L_finalBit"
+        "needle": "L_finalBit",
+        "at": "jdk-mainline"
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "marker present within the symbol body"
       },
       "if_false": "reject_record",
       "area": "vulnerable_locations",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4025,12 +3296,12 @@
       },
       "verify": {
         "method": "inspect_fix_commit",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "diff adds a length<4 guard in the named symbol"
       },
       "if_false": "reject_record",
       "area": "repair",
-      "level": 2,
+      "level": "syntax",
       "basis": "source_identity",
       "establishes": "source_fact"
     },
@@ -4047,12 +3318,12 @@
       },
       "verify": {
         "method": "weakness_lookup",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "store operation is consistent with OOB-write weakness class"
       },
       "if_false": "lower_confidence",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "basis": "external_authority",
       "establishes": "external_authority"
     },
@@ -4065,12 +3336,12 @@
       },
       "verify": {
         "method": "run_attack",
-        "stage": "live_run",
+        "phase": "live_run",
         "expected": "oracle success_when matched within attempts"
       },
       "if_false": "reject_record",
       "area": "reproduction",
-      "level": 6,
+      "level": "runtime",
       "scope": {
         "requires_conditions": [
           "cond-arch",
@@ -4093,12 +3364,12 @@
       },
       "verify": {
         "method": "apply_fix_and_rerun",
-        "stage": "live_run",
+        "phase": "live_run",
         "expected": "after applying fix commit, PoV no longer triggers and Base64 functional tests pass"
       },
       "if_false": "lower_confidence",
       "area": "repair",
-      "level": 7,
+      "level": "property_check",
       "scope": {
         "requires_conditions": [
           "cond-arch",
@@ -4123,12 +3394,12 @@
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "decode(byte[]) calls decode0"
       },
       "if_false": "lower_confidence",
       "area": "reachability",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4143,12 +3414,12 @@
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "decode(byte[], byte[]) calls decode0"
       },
       "if_false": "lower_confidence",
       "area": "reachability",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4163,38 +3434,18 @@
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "decode(ByteBuffer) calls decode0"
       },
       "if_false": "lower_confidence",
       "area": "reachability",
-      "level": 1,
-      "basis": "operation_text",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-expose-spring",
-      "about": "ep-http-basic",
-      "assertion": {
-        "kind": "code_contains",
-        "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
-        "needle": "Base64.getDecoder().decode(base64Token)",
-        "at": "spring-7.0.9"
-      },
-      "verify": {
-        "method": "search_source",
-        "stage": "source_check",
-        "expected": "the converter decodes the Authorization value with the JDK decoder"
-      },
-      "if_false": "lower_confidence",
-      "area": "reachability",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
     {
       "id": "c-call-decodeblock",
-      "about": "path-api-bytes",
+      "about": "flow-api-bytes",
       "assertion": {
         "kind": "code_contains",
         "path": "src/java.base/share/classes/java/util/Base64.java",
@@ -4203,18 +3454,18 @@
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "decode0 calls decodeBlock with the same data"
       },
       "if_false": "lower_confidence",
       "area": "reachability",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
     {
       "id": "c-call-string",
-      "about": "path-api-string",
+      "about": "flow-api-string",
       "assertion": {
         "kind": "code_contains",
         "path": "src/java.base/share/classes/java/util/Base64.java",
@@ -4223,52 +3474,12 @@
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "decode(String) forwards to decode(byte[])"
       },
       "if_false": "lower_confidence",
       "area": "reachability",
-      "level": 1,
-      "basis": "operation_text",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-call-filter",
-      "about": "path-basic",
-      "assertion": {
-        "kind": "code_contains",
-        "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationFilter.java",
-        "needle": "this.authenticationConverter.convert(request)",
-        "at": "spring-7.0.9"
-      },
-      "verify": {
-        "method": "search_source",
-        "stage": "source_check",
-        "expected": "the filter calls the converter"
-      },
-      "if_false": "lower_confidence",
-      "area": "reachability",
-      "level": 1,
-      "basis": "operation_text",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-call-convert",
-      "about": "path-basic",
-      "assertion": {
-        "kind": "code_contains",
-        "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
-        "needle": "byte[] decoded = decode(base64Token);",
-        "at": "spring-7.0.9"
-      },
-      "verify": {
-        "method": "search_source",
-        "stage": "source_check",
-        "expected": "convert calls the private decode"
-      },
-      "if_false": "lower_confidence",
-      "area": "reachability",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4278,16 +3489,17 @@
       "assertion": {
         "kind": "code_contains",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
-        "needle": "VM_Version::supports_avx512_vbmi() &&"
+        "needle": "VM_Version::supports_avx512_vbmi() &&",
+        "at": "jdk-mainline"
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the gate names vbmi, bw and bmi2 together"
       },
       "if_false": "reject_record",
       "area": "environment",
-      "level": 1,
+      "level": "text_match",
       "basis": "environment_prerequisite",
       "establishes": "source_fact"
     },
@@ -4297,16 +3509,17 @@
       "assertion": {
         "kind": "code_contains",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
-        "needle": "VM_Version::supports_avx512bw() && VM_Version::supports_bmi2()"
+        "needle": "VM_Version::supports_avx512bw() && VM_Version::supports_bmi2()",
+        "at": "jdk-mainline"
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "bw and bmi2 are tested in the same condition"
       },
       "if_false": "reject_record",
       "area": "environment",
-      "level": 1,
+      "level": "text_match",
       "basis": "environment_prerequisite",
       "establishes": "source_fact"
     },
@@ -4316,16 +3529,17 @@
       "assertion": {
         "kind": "code_contains",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
-        "needle": "__ shrl(output_size, 2);   // Find (len / 4) * 3 (output length)"
+        "needle": "__ shrl(output_size, 2);   // Find (len / 4) * 3 (output length)",
+        "at": "jdk-mainline"
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "output size starts from length / 4 * 3"
       },
       "if_false": "reject_record",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4335,16 +3549,17 @@
       "assertion": {
         "kind": "code_contains",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
-        "needle": "__ decrementq(output_size, 1);"
+        "needle": "__ decrementq(output_size, 1);",
+        "at": "jdk-mainline"
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the padding path decrements the size"
       },
       "if_false": "reject_record",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4354,16 +3569,17 @@
       "assertion": {
         "kind": "code_contains",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
-        "needle": "__ bzhiq(output_mask, output_mask, output_size);"
+        "needle": "__ bzhiq(output_mask, output_mask, output_size);",
+        "at": "jdk-mainline"
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the mask comes from BZHI with the size as index"
       },
       "if_false": "reject_record",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4373,16 +3589,17 @@
       "assertion": {
         "kind": "code_contains",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
-        "needle": "__ evmovdqub(Address(dest, dp), k1, tmp, true, Assembler::AVX_512bit);"
+        "needle": "__ evmovdqub(Address(dest, dp), k1, tmp, true, Assembler::AVX_512bit);",
+        "at": "jdk-mainline"
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "a 512-bit masked byte store at dest+dp"
       },
       "if_false": "reject_record",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4397,12 +3614,12 @@
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "decode(byte[]) sizes the destination from the decoded length"
       },
       "if_false": "note_only",
       "area": "dataflow",
-      "level": 1,
+      "level": "text_match",
       "basis": "operation_text",
       "establishes": "source_fact"
     },
@@ -4415,16 +3632,19 @@
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "the solver finds no tail of 1 to 3 bytes with padding whose size is not negative"
       },
       "if_false": "reject_record",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "basis": "formal_consistency",
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-underflow"
+      ],
+      "rests_on": [
+        "c-model-output-size"
       ]
     },
     {
@@ -4436,16 +3656,19 @@
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "the solver finds no size of -1 or -2 for which BZHI returns anything but an all-ones mask"
       },
       "if_false": "reject_record",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "basis": "formal_consistency",
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-underflow"
+      ],
+      "rests_on": [
+        "c-model-output-size"
       ]
     },
     {
@@ -4457,23 +3680,26 @@
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "the solver finds no tail of 4 to 63 bytes whose size is negative or larger than the tail"
       },
       "if_false": "reject_record",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "basis": "formal_consistency",
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-underflow"
+      ],
+      "rests_on": [
+        "c-model-output-size"
       ]
     },
     {
       "id": "c-lines-stub",
       "about": "loc-generator",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "lines_in_function",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
@@ -4484,7 +3710,7 @@
       },
       "verify": {
         "method": "check_lines",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "lines 3395 to 3505 lie inside the body of the generator function"
       },
       "if_false": "reject_record",
@@ -4495,7 +3721,7 @@
       "id": "c-hash-tail",
       "about": "loc-generator",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "code_hash_matches",
         "path": "src/hotspot/cpu/x86/stubGenerator_x86_64.cpp",
@@ -4506,7 +3732,7 @@
       },
       "verify": {
         "method": "check_code_hash",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the SHA-256 of lines 3395 to 3505, trailing whitespace removed and joined with newlines, equals the stated value"
       },
       "if_false": "lower_confidence",
@@ -4517,35 +3743,16 @@
       "id": "c-reach-api",
       "about": "ep-api",
       "area": "reachability",
-      "level": 3,
+      "level": "control_flow",
       "assertion": {
-        "kind": "entry_point_reaches_code",
+        "kind": "entrypoint_reaches_code",
         "from": "ep-api",
         "to": "loc-stub"
       },
       "verify": {
         "method": "call_graph_query",
-        "stage": "analysis",
-        "expected": "every call on the way from the entry point to the generated stub is present in the source at the step's lines, and every step names the next"
-      },
-      "if_false": "reject_record",
-      "basis": "symbol_resolution",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-reach-http-basic",
-      "about": "ep-http-basic",
-      "area": "reachability",
-      "level": 3,
-      "assertion": {
-        "kind": "entry_point_reaches_code",
-        "from": "ep-http-basic",
-        "to": "loc-stub"
-      },
-      "verify": {
-        "method": "call_graph_query",
-        "stage": "analysis",
-        "expected": "every call on the way from the entry point to the generated stub is present in the source at the step's lines, and every step names the next"
+        "phase": "analysis",
+        "expected": "every call on the way from the entrypoint to the generated stub is present in the source at the step's lines, and every step names the next"
       },
       "if_false": "reject_record",
       "basis": "symbol_resolution",
@@ -4553,18 +3760,18 @@
     },
     {
       "id": "c-flow-pair",
-      "about": "path-api-pair",
+      "about": "flow-api-pair",
       "area": "dataflow",
-      "level": 3,
+      "level": "control_flow",
       "assertion": {
         "kind": "dataflow_exists",
-        "path": "path-api-pair",
+        "flow": "flow-api-pair",
         "from": "st-decode-pair",
         "to": "st-stub"
       },
       "verify": {
         "method": "dataflow_analysis",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "each hop from the two-array overload to the stub passes at least one named value, or is a control-only call, and the names agree with the next step's parameters"
       },
       "if_false": "lower_confidence",
@@ -4575,14 +3782,14 @@
       "id": "c-cond-checkable",
       "about": "cond-avx512vbmi",
       "area": "environment",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "condition_checkable",
         "condition": "cond-avx512vbmi"
       },
       "verify": {
         "method": "check_environment",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "the condition has a check, and its rule is true for a host that has the feature and false for one that lacks it"
       },
       "if_false": "lower_confidence",
@@ -4593,7 +3800,7 @@
       "id": "c-nec-vbmi",
       "about": "cond-avx512vbmi",
       "area": "environment",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "condition_necessary",
         "condition": "cond-avx512vbmi",
@@ -4604,7 +3811,7 @@
       },
       "verify": {
         "method": "search_source",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the stub is only generated when the JVM reports AVX-512 VBMI"
       },
       "if_false": "reject_record",
@@ -4615,7 +3822,7 @@
       "id": "c-versions",
       "about": "component",
       "area": "component_versions",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "version_range_valid",
         "ranges": [
@@ -4627,7 +3834,7 @@
       },
       "verify": {
         "method": "static_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "in each family introduced is before fixed under the openjdk comparator, both versions sit in the family, and the fixed version is listed in fix.fixed_versions"
       },
       "if_false": "reject_record",
@@ -4638,14 +3845,14 @@
       "id": "c-patch-status",
       "about": "patch_status",
       "area": "patch_availability",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "patch_status_holds",
         "state": "fix_released"
       },
       "verify": {
         "method": "check_patch_sources",
-        "stage": "lookup",
+        "phase": "lookup",
         "expected": "the sources in patch_status.checked still list the fixed builds"
       },
       "if_false": "lower_confidence",
@@ -4656,14 +3863,14 @@
       "id": "c-op-gate",
       "about": "op-gate",
       "area": "dataflow",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-gate"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4674,14 +3881,14 @@
       "id": "c-op-dispatch-block",
       "about": "op-dispatch-block",
       "area": "dataflow",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-dispatch-block"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4692,14 +3899,14 @@
       "id": "c-op-size-dst",
       "about": "op-size-dst",
       "area": "dataflow",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-size-dst"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4710,14 +3917,14 @@
       "id": "c-op-alloc-dst",
       "about": "op-alloc-dst",
       "area": "dataflow",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-alloc-dst"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4728,14 +3935,14 @@
       "id": "c-op-check-capacity",
       "about": "op-check-capacity",
       "area": "dataflow",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-check-capacity"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4746,14 +3953,14 @@
       "id": "c-op-size-unpadded",
       "about": "op-size-unpadded",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-size-unpadded"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4764,14 +3971,14 @@
       "id": "c-op-pad-1",
       "about": "op-pad-1",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-pad-1"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4782,14 +3989,14 @@
       "id": "c-op-pad-2",
       "about": "op-pad-2",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-pad-2"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4800,14 +4007,14 @@
       "id": "c-op-mask",
       "about": "op-mask",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-mask"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4818,14 +4025,14 @@
       "id": "c-op-store-tail",
       "about": "op-store-tail",
       "area": "root_cause",
-      "level": 1,
+      "level": "text_match",
       "assertion": {
         "kind": "operation_matches_source",
         "operation": "op-store-tail"
       },
       "verify": {
         "method": "check_source_text",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "the operation's source_text appears on its line in the tree its step points at"
       },
       "if_false": "reject_record",
@@ -4836,14 +4043,14 @@
       "id": "c-tiers-underflow",
       "about": "flaw-underflow",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "assertion": {
         "kind": "tiers_agree",
         "logic": "flaw:flaw-underflow"
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "every entailment holds at 64-bit width, and any formal block restates the structured predicate: its definitions equal the terms they are bound to and its hypotheses follow from it"
       },
       "if_false": "reject_record",
@@ -4851,20 +4058,23 @@
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-mask"
+      ],
+      "rests_on": [
+        "c-model-output-size"
       ]
     },
     {
       "id": "c-tiers-mask",
       "about": "flaw-mask",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "assertion": {
         "kind": "tiers_agree",
         "logic": "flaw:flaw-mask"
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "every entailment holds at 64-bit width, and any formal block restates the structured predicate: its definitions equal the terms they are bound to and its hypotheses follow from it"
       },
       "if_false": "reject_record",
@@ -4872,20 +4082,23 @@
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-underflow"
+      ],
+      "rests_on": [
+        "c-model-output-size"
       ]
     },
     {
       "id": "c-tiers-full-mask",
       "about": "st-full-mask",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "assertion": {
         "kind": "tiers_agree",
         "logic": "state:st-full-mask"
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "every entailment holds at 64-bit width, and any formal block restates the structured predicate: its definitions equal the terms they are bound to and its hypotheses follow from it"
       },
       "if_false": "reject_record",
@@ -4893,20 +4106,23 @@
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-underflow"
+      ],
+      "rests_on": [
+        "c-model-output-size"
       ]
     },
     {
       "id": "c-tiers-invalid-write",
       "about": "st-invalid-write",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "assertion": {
         "kind": "tiers_agree",
         "logic": "state:st-invalid-write"
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "every entailment holds at 64-bit width, and any formal block restates the structured predicate: its definitions equal the terms they are bound to and its hypotheses follow from it"
       },
       "if_false": "reject_record",
@@ -4914,20 +4130,24 @@
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-underflow"
+      ],
+      "rests_on": [
+        "c-model-output-size",
+        "c-model-store-extent"
       ]
     },
     {
       "id": "c-tiers-bounded-corruption",
       "about": "st-bounded-corruption",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "assertion": {
         "kind": "tiers_agree",
         "logic": "state:st-bounded-corruption"
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "every entailment holds at 64-bit width, and any formal block restates the structured predicate: its definitions equal the terms they are bound to and its hypotheses follow from it"
       },
       "if_false": "reject_record",
@@ -4935,20 +4155,24 @@
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-underflow"
+      ],
+      "rests_on": [
+        "c-model-output-size",
+        "c-model-store-extent"
       ]
     },
     {
       "id": "c-tiers-physical-corruption",
       "about": "st-physical-corruption",
       "area": "root_cause",
-      "level": 4,
+      "level": "data_flow",
       "assertion": {
         "kind": "tiers_agree",
         "logic": "state:st-physical-corruption"
       },
       "verify": {
         "method": "smt_check",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "every entailment holds at 64-bit width, and any formal block restates the structured predicate: its definitions equal the terms they are bound to and its hypotheses follow from it"
       },
       "if_false": "reject_record",
@@ -4956,67 +4180,17 @@
       "establishes": "consistency",
       "shares_assumptions_with": [
         "c-tiers-underflow"
+      ],
+      "rests_on": [
+        "c-model-output-size",
+        "c-model-store-extent"
       ]
-    },
-    {
-      "id": "c-op-header-present",
-      "about": "op-header-present",
-      "area": "reachability",
-      "level": 1,
-      "assertion": {
-        "kind": "operation_matches_source",
-        "operation": "op-header-present"
-      },
-      "verify": {
-        "method": "check_source_text",
-        "stage": "source_check",
-        "expected": "the operation's source_text appears on its line in the Spring tree"
-      },
-      "if_false": "lower_confidence",
-      "basis": "operation_text",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-op-starts-basic",
-      "about": "op-starts-basic",
-      "area": "reachability",
-      "level": 1,
-      "assertion": {
-        "kind": "operation_matches_source",
-        "operation": "op-starts-basic"
-      },
-      "verify": {
-        "method": "check_source_text",
-        "stage": "source_check",
-        "expected": "the operation's source_text appears on its line in the Spring tree"
-      },
-      "if_false": "lower_confidence",
-      "basis": "operation_text",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-op-bare-scheme",
-      "about": "op-bare-scheme",
-      "area": "reachability",
-      "level": 1,
-      "assertion": {
-        "kind": "operation_matches_source",
-        "operation": "op-bare-scheme"
-      },
-      "verify": {
-        "method": "check_source_text",
-        "stage": "source_check",
-        "expected": "the operation's source_text appears on its line in the Spring tree"
-      },
-      "if_false": "lower_confidence",
-      "basis": "operation_text",
-      "establishes": "source_fact"
     },
     {
       "id": "c-model-store-extent",
       "about": "op-store-tail",
       "area": "root_cause",
-      "level": 5,
+      "level": "compiled_code",
       "basis": "source_model_correspondence",
       "establishes": "model_correspondence",
       "assertion": {
@@ -5025,7 +4199,7 @@
       },
       "verify": {
         "method": "model_review",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "a reviewer who reads the stub confirms that the store address is the advanced destination pointer plus the entry offset (t-write-offset), that its mask has t-mask-bytes bytes, and that nothing compares either with the permitted output or the array length; matching the source text alone does not show this"
       },
       "if_false": "lower_confidence"
@@ -5034,7 +4208,7 @@
       "id": "c-model-output-size",
       "about": "op-done-padding",
       "area": "root_cause",
-      "level": 5,
+      "level": "compiled_code",
       "basis": "source_model_correspondence",
       "establishes": "model_correspondence",
       "assertion": {
@@ -5043,7 +4217,7 @@
       },
       "verify": {
         "method": "model_review",
-        "stage": "analysis",
+        "phase": "analysis",
         "expected": "a reviewer confirms that after the join the register holds the unpadded size less the number of padding characters found, and that the two snapshot terms are the values after the first and second decrement"
       },
       "if_false": "lower_confidence"
@@ -5052,7 +4226,7 @@
       "id": "c-introduced-boundary",
       "about": "component",
       "area": "component_versions",
-      "level": 2,
+      "level": "syntax",
       "basis": "version_boundary",
       "establishes": "external_authority",
       "assertion": {
@@ -5061,7 +4235,7 @@
       },
       "verify": {
         "method": "source_history_review",
-        "stage": "lookup",
+        "phase": "lookup",
         "expected": "the source history of each release family shows the vulnerable stub arriving at the stated boundary; the record's own ranges being ordered does not show this"
       },
       "if_false": "lower_confidence"
@@ -5070,7 +4244,7 @@
       "id": "c-lines-st-decode-bytes",
       "about": "st-decode-bytes",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "lines_in_function",
         "path": "src/java.base/share/classes/java/util/Base64.java",
@@ -5081,7 +4255,7 @@
       },
       "verify": {
         "method": "check_lines",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "lines 564 to 571 lie inside the body of decode in the file at the pinned blob"
       },
       "if_false": "lower_confidence",
@@ -5092,7 +4266,7 @@
       "id": "c-lines-st-decode0",
       "about": "st-decode0",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "lines_in_function",
         "path": "src/java.base/share/classes/java/util/Base64.java",
@@ -5103,7 +4277,7 @@
       },
       "verify": {
         "method": "check_lines",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "lines 806 to 880 lie inside the body of decode0 in the file at the pinned blob"
       },
       "if_false": "lower_confidence",
@@ -5114,7 +4288,7 @@
       "id": "c-lines-st-decodeblock",
       "about": "st-decodeblock",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "lines_in_function",
         "path": "src/java.base/share/classes/java/util/Base64.java",
@@ -5125,7 +4299,7 @@
       },
       "verify": {
         "method": "check_lines",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "lines 786 to 804 lie inside the body of decodeBlock in the file at the pinned blob"
       },
       "if_false": "lower_confidence",
@@ -5136,7 +4310,7 @@
       "id": "c-lines-st-decode-string",
       "about": "st-decode-string",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "lines_in_function",
         "path": "src/java.base/share/classes/java/util/Base64.java",
@@ -5147,7 +4321,7 @@
       },
       "verify": {
         "method": "check_lines",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "lines 588 to 590 lie inside the body of decode in the file at the pinned blob"
       },
       "if_false": "lower_confidence",
@@ -5158,7 +4332,7 @@
       "id": "c-lines-st-decode-pair",
       "about": "st-decode-pair",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "lines_in_function",
         "path": "src/java.base/share/classes/java/util/Base64.java",
@@ -5169,7 +4343,7 @@
       },
       "verify": {
         "method": "check_lines",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "lines 617 to 623 lie inside the body of decode in the file at the pinned blob"
       },
       "if_false": "lower_confidence",
@@ -5180,7 +4354,7 @@
       "id": "c-lines-st-decode-buffer",
       "about": "st-decode-buffer",
       "area": "vulnerable_locations",
-      "level": 2,
+      "level": "syntax",
       "assertion": {
         "kind": "lines_in_function",
         "path": "src/java.base/share/classes/java/util/Base64.java",
@@ -5191,74 +4365,8 @@
       },
       "verify": {
         "method": "check_lines",
-        "stage": "source_check",
+        "phase": "source_check",
         "expected": "lines 646 to 668 lie inside the body of decode in the file at the pinned blob"
-      },
-      "if_false": "lower_confidence",
-      "basis": "source_identity",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-lines-st-filter",
-      "about": "st-filter",
-      "area": "vulnerable_locations",
-      "level": 2,
-      "assertion": {
-        "kind": "lines_in_function",
-        "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationFilter.java",
-        "at": "spring-7.0.9",
-        "function": "org.springframework.security.web.authentication.www.BasicAuthenticationFilter.doFilterInternal",
-        "start_line": 191,
-        "end_line": 248
-      },
-      "verify": {
-        "method": "check_lines",
-        "stage": "source_check",
-        "expected": "lines 191 to 248 lie inside the body of doFilterInternal in the file at the pinned blob"
-      },
-      "if_false": "lower_confidence",
-      "basis": "source_identity",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-lines-st-convert",
-      "about": "st-convert",
-      "area": "vulnerable_locations",
-      "level": 2,
-      "assertion": {
-        "kind": "lines_in_function",
-        "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
-        "at": "spring-7.0.9",
-        "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.convert",
-        "start_line": 79,
-        "end_line": 102
-      },
-      "verify": {
-        "method": "check_lines",
-        "stage": "source_check",
-        "expected": "lines 79 to 102 lie inside the body of convert in the file at the pinned blob"
-      },
-      "if_false": "lower_confidence",
-      "basis": "source_identity",
-      "establishes": "source_fact"
-    },
-    {
-      "id": "c-lines-st-spring-decode",
-      "about": "st-spring-decode",
-      "area": "vulnerable_locations",
-      "level": 2,
-      "assertion": {
-        "kind": "lines_in_function",
-        "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
-        "at": "spring-7.0.9",
-        "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.decode",
-        "start_line": 104,
-        "end_line": 111
-      },
-      "verify": {
-        "method": "check_lines",
-        "stage": "source_check",
-        "expected": "lines 104 to 111 lie inside the body of decode in the file at the pinned blob"
       },
       "if_false": "lower_confidence",
       "basis": "source_identity",
@@ -5619,73 +4727,6 @@
       }
     },
     {
-      "id": "t-auth-present",
-      "type": "bool",
-      "meaning": "The request has an Authorization header.",
-      "controlled_by": "attacker",
-      "binds_to": {
-        "kind": "local",
-        "name": "header",
-        "location_ref": "st-convert",
-        "operation_ref": "op-header-present",
-        "when": "before",
-        "scope": "invocation",
-        "value_type": "string"
-      },
-      "derived_when": {
-        "text": {
-          "op": "not_null",
-          "subject": "t-auth-header"
-        }
-      }
-    },
-    {
-      "id": "t-auth-basic",
-      "type": "bool",
-      "meaning": "After trimming, the Authorization header starts with the scheme name Basic, ignoring case.",
-      "controlled_by": "attacker",
-      "binds_to": {
-        "kind": "local",
-        "name": "header",
-        "location_ref": "st-convert",
-        "operation_ref": "op-starts-basic",
-        "when": "before",
-        "scope": "invocation",
-        "value_type": "string"
-      },
-      "derived_when": {
-        "text": {
-          "op": "starts_with",
-          "subject": "t-auth-header",
-          "value": "basic",
-          "case_sensitive": false
-        }
-      }
-    },
-    {
-      "id": "t-auth-bare",
-      "type": "bool",
-      "meaning": "After trimming, the Authorization header is the scheme name alone, so there is no token to decode.",
-      "controlled_by": "attacker",
-      "binds_to": {
-        "kind": "local",
-        "name": "header",
-        "location_ref": "st-convert",
-        "operation_ref": "op-bare-scheme",
-        "when": "before",
-        "scope": "invocation",
-        "value_type": "string"
-      },
-      "derived_when": {
-        "text": {
-          "op": "equals",
-          "subject": "t-auth-header",
-          "value": "basic",
-          "case_sensitive": false
-        }
-      }
-    },
-    {
       "id": "t-input-len",
       "type": "int",
       "meaning": "How many source bytes the stub is asked to decode: end offset minus start offset on entry.",
@@ -5875,21 +4916,6 @@
       }
     },
     {
-      "id": "t-auth-header",
-      "type": "string",
-      "meaning": "The Authorization header value, or absent when the request has none.",
-      "controlled_by": "attacker",
-      "binds_to": {
-        "kind": "local",
-        "name": "header",
-        "location_ref": "st-convert",
-        "operation_ref": "op-header-present",
-        "when": "before",
-        "scope": "invocation",
-        "value_type": "string"
-      }
-    },
-    {
       "id": "t-buffer-has-array",
       "type": "bool",
       "meaning": "The ByteBuffer passed to decode has a backing array (a heap buffer), so the decoder reads it in place; a direct or read-only buffer does not, and its remaining bytes are copied.",
@@ -6066,8 +5092,8 @@
       "trailing_slack_term": "t-trailing-slack",
       "provenance": [
         {
-          "paths": [
-            "path-api-bytes"
+          "flows": [
+            "flow-api-bytes"
           ],
           "owner": "library",
           "capacity": "decode(byte[]) allocates it from decodedOutLength over the input",
@@ -6078,17 +5104,17 @@
           }
         },
         {
-          "paths": [
-            "path-api-string"
+          "flows": [
+            "flow-api-string"
           ],
           "owner": "library",
           "capacity": "decode(String) converts the string to bytes and calls decode(byte[]), so the capacity comes from the converted input",
           "capacity_set_by": "library"
         },
         {
-          "paths": [
-            "path-api-buffer",
-            "path-api-buffer-copy"
+          "flows": [
+            "flow-api-buffer",
+            "flow-api-buffer-copy"
           ],
           "owner": "library",
           "capacity": "decode(ByteBuffer) sizes it from the selected region of the buffer (the array in place, or the copy)",
@@ -6099,8 +5125,8 @@
           }
         },
         {
-          "paths": [
-            "path-api-pair"
+          "flows": [
+            "flow-api-pair"
           ],
           "owner": "caller",
           "capacity": "decode(byte[], byte[]) writes into an array the caller supplies, which only has to be at least as long as the decoded length",
@@ -6759,22 +5785,6 @@
         "Every other AVX-512 use in the JVM is turned off too.",
         "The flag is not recognised on other architectures."
       ]
-    },
-    {
-      "id": "m-virtual-patch",
-      "kind": "runtime_instrumentation",
-      "removes_vulnerable_code": false,
-      "prevents": [
-        "st-invalid-write"
-      ],
-      "restart_required": false,
-      "summary": "A guard on the decode entry points that refuses a padded short tail before the stub runs. It is carried by the VulnPatch for this record; the vulnerable code stays in the JDK.",
-      "side_effects": [
-        "Rejects some inputs the fixed JDK would also reject; must not reject well-formed input."
-      ],
-      "verified_by": [
-        "repro-mitigation-live"
-      ]
     }
   ],
   "verification_policy": {
@@ -6791,7 +5801,7 @@
       {
         "area": "root_cause",
         "min_confirmed": 4,
-        "min_level": 4,
+        "min_level": "data_flow",
         "min_distinct_bases": 3
       },
       {
@@ -6800,8 +5810,8 @@
       },
       {
         "area": "reachability",
-        "min_confirmed": 2,
-        "min_level": 3
+        "min_confirmed": 1,
+        "min_level": "control_flow"
       },
       {
         "area": "dataflow",
@@ -6810,13 +5820,13 @@
       {
         "area": "reproduction",
         "min_confirmed": 1,
-        "min_level": 6,
+        "min_level": "runtime",
         "independent": true
       },
       {
         "area": "repair",
         "min_confirmed": 1,
-        "min_level": 7,
+        "min_level": "property_check",
         "independent": true
       },
       {
@@ -6834,6 +5844,596 @@
       "restored_property"
     ]
   },
-  "schema_revision": "0.1.4",
-  "schema_sha256": "6c5c8556b70f4bcba2534e57447c77b26dbe27b697fadb7a17019bebe3c2ea1b"
+  "schema_revision": "0.1.10",
+  "schema_sha256": "e0fb15f0a8a81f5c61f4fe91ee17e4be32571fcdb9f278763264efed2b62ff47",
+  "downstream": [
+    {
+      "id": "ds-spring-security",
+      "component": {
+        "ecosystem": "Maven",
+        "name": "org.springframework.security:spring-security-web",
+        "version": "7.0.9"
+      },
+      "relation": "uses",
+      "note": "One example of a widely used library that passes attacker-supplied text to the decoder before authentication: HTTP Basic authentication reads the Authorization header and decodes its token with Base64.getDecoder(). Spring Security has no flaw of its own here. It is listed as an illustration, read at one version only; other software that decodes untrusted Base64 with the JDK is reached the same way and is not listed.",
+      "source_contexts": [
+        {
+          "id": "spring-7.0.9",
+          "repo": "https://github.com/spring-projects/spring-security",
+          "revision": "53ec868598b35fbada72f8d88cc86e4bde628956",
+          "tag": "7.0.9",
+          "version": "7.0.9",
+          "description": "The dependent project whose Basic authentication filter reaches the decoder.",
+          "files": [
+            {
+              "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
+              "blob_sha1": "6df7ca3d578668ea5acb54b131e5cd3866337886"
+            },
+            {
+              "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationFilter.java",
+              "blob_sha1": "36e3048ae7fd8c9b366741c02d454957044de621"
+            }
+          ]
+        }
+      ],
+      "terms": [
+        {
+          "id": "t-auth-present",
+          "type": "bool",
+          "meaning": "The request has an Authorization header.",
+          "controlled_by": "attacker",
+          "binds_to": {
+            "kind": "local",
+            "name": "header",
+            "location_ref": "st-convert",
+            "operation_ref": "op-header-present",
+            "when": "before",
+            "scope": "invocation",
+            "value_type": "string"
+          },
+          "derived_when": {
+            "text": {
+              "op": "not_null",
+              "subject": "t-auth-header"
+            }
+          }
+        },
+        {
+          "id": "t-auth-basic",
+          "type": "bool",
+          "meaning": "After trimming, the Authorization header starts with the scheme name Basic, ignoring case.",
+          "controlled_by": "attacker",
+          "binds_to": {
+            "kind": "local",
+            "name": "header",
+            "location_ref": "st-convert",
+            "operation_ref": "op-starts-basic",
+            "when": "before",
+            "scope": "invocation",
+            "value_type": "string"
+          },
+          "derived_when": {
+            "text": {
+              "op": "starts_with",
+              "subject": "t-auth-header",
+              "value": "basic",
+              "case_sensitive": false
+            }
+          }
+        },
+        {
+          "id": "t-auth-bare",
+          "type": "bool",
+          "meaning": "After trimming, the Authorization header is the scheme name alone, so there is no token to decode.",
+          "controlled_by": "attacker",
+          "binds_to": {
+            "kind": "local",
+            "name": "header",
+            "location_ref": "st-convert",
+            "operation_ref": "op-bare-scheme",
+            "when": "before",
+            "scope": "invocation",
+            "value_type": "string"
+          },
+          "derived_when": {
+            "text": {
+              "op": "equals",
+              "subject": "t-auth-header",
+              "value": "basic",
+              "case_sensitive": false
+            }
+          }
+        },
+        {
+          "id": "t-auth-header",
+          "type": "string",
+          "meaning": "The Authorization header value, or absent when the request has none.",
+          "controlled_by": "attacker",
+          "binds_to": {
+            "kind": "local",
+            "name": "header",
+            "location_ref": "st-convert",
+            "operation_ref": "op-header-present",
+            "when": "before",
+            "scope": "invocation",
+            "value_type": "string"
+          }
+        }
+      ],
+      "entrypoints": [
+        {
+          "id": "ep-http-basic",
+          "type": "http.api",
+          "flows": [
+            "flow-basic"
+          ],
+          "access_required": "none",
+          "trust": "untrusted",
+          "metadata": {
+            "http": {
+              "attacker_controls": "request",
+              "carries": [
+                {
+                  "in": "header",
+                  "name": "Authorization",
+                  "format": "Basic <base64>"
+                }
+              ],
+              "carriers_complete": false
+            }
+          },
+          "exposed_by": [
+            {
+              "basis": "verified_in_source",
+              "package": {
+                "ecosystem": "Maven",
+                "name": "org.springframework.security:spring-security-web",
+                "namespace": "org.springframework.security.web.authentication.www",
+                "version": "7.0.9"
+              },
+              "location": {
+                "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
+                "language": "java",
+                "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.decode",
+                "signature": "private byte[] decode(byte[] base64Token)",
+                "lines": {
+                  "start_line": 104,
+                  "end_line": 111
+                },
+                "parameters": [
+                  {
+                    "name": "base64Token",
+                    "index": 0,
+                    "type": "byte[]",
+                    "role": "tainted"
+                  }
+                ],
+                "source_ref": "spring-7.0.9"
+              },
+              "note": "BasicAuthenticationFilter.doFilterInternal calls the converter, which passes the text after 'Basic' to Base64.getDecoder().decode while building the credentials to check."
+            }
+          ],
+          "influence": [
+            "data_selection"
+          ]
+        }
+      ],
+      "reachability_flows": [
+        {
+          "id": "flow-basic",
+          "from": "ep-http-basic",
+          "kind": "taint",
+          "steps": [
+            {
+              "id": "st-filter",
+              "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationFilter.java",
+              "language": "java",
+              "function": "org.springframework.security.web.authentication.www.BasicAuthenticationFilter.doFilterInternal",
+              "signature": "void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)",
+              "lines": {
+                "start_line": 191,
+                "end_line": 248
+              },
+              "parameters": [
+                {
+                  "name": "request",
+                  "type": "jakarta.servlet.http.HttpServletRequest",
+                  "index": 0,
+                  "role": "tainted"
+                }
+              ],
+              "calls_next": {
+                "line": 194,
+                "expression": "this.authenticationConverter.convert(request)",
+                "via": "interface",
+                "passes": [
+                  {
+                    "from": "request",
+                    "as": "request",
+                    "transform": "none"
+                  }
+                ]
+              },
+              "source_ref": "spring-7.0.9"
+            },
+            {
+              "id": "st-convert",
+              "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
+              "language": "java",
+              "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.convert",
+              "signature": "UsernamePasswordAuthenticationToken convert(HttpServletRequest request)",
+              "lines": {
+                "start_line": 79,
+                "end_line": 102
+              },
+              "parameters": [
+                {
+                  "name": "request",
+                  "type": "jakarta.servlet.http.HttpServletRequest",
+                  "index": 0,
+                  "role": "tainted"
+                }
+              ],
+              "only_if": {
+                "form": "condition",
+                "expr": "The Authorization header is present, starts with Basic ignoring case, and is longer than the scheme name.",
+                "structured": {
+                  "all_of": [
+                    {
+                      "compare": {
+                        "op": "eq",
+                        "left": {
+                          "term": "t-auth-present"
+                        },
+                        "right": {
+                          "const": true
+                        }
+                      }
+                    },
+                    {
+                      "compare": {
+                        "op": "eq",
+                        "left": {
+                          "term": "t-auth-basic"
+                        },
+                        "right": {
+                          "const": true
+                        }
+                      }
+                    },
+                    {
+                      "compare": {
+                        "op": "eq",
+                        "left": {
+                          "term": "t-auth-bare"
+                        },
+                        "right": {
+                          "const": false
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "calls_next": {
+                "line": 92,
+                "expression": "decode(base64Token)",
+                "via": "direct",
+                "passes": [
+                  {
+                    "from": "request.getHeader(AUTHORIZATION).trim().substring(6)",
+                    "as": "base64Token",
+                    "transform": "extract",
+                    "note": "the text after the scheme, as UTF-8 bytes"
+                  }
+                ]
+              },
+              "source_ref": "spring-7.0.9",
+              "operations": [
+                {
+                  "id": "op-header-present",
+                  "kind": "validate",
+                  "line": 81,
+                  "expression": "if (header == null)",
+                  "source_text": "if (header == null) {",
+                  "guard": {
+                    "compare": {
+                      "op": "eq",
+                      "left": {
+                        "term": "t-auth-present"
+                      },
+                      "right": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "outcome": "Returns null (no credentials) when the header is missing, so nothing is decoded.",
+                  "source_ref": "spring-7.0.9"
+                },
+                {
+                  "id": "op-starts-basic",
+                  "kind": "validate",
+                  "line": 85,
+                  "expression": "if (!StringUtils.startsWithIgnoreCase(header, AUTHENTICATION_SCHEME_BASIC))",
+                  "source_text": "if (!StringUtils.startsWithIgnoreCase(header, AUTHENTICATION_SCHEME_BASIC)) {",
+                  "guard": {
+                    "compare": {
+                      "op": "eq",
+                      "left": {
+                        "term": "t-auth-basic"
+                      },
+                      "right": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "outcome": "Returns null for any other scheme, so the Base64 decoder is not reached.",
+                  "source_ref": "spring-7.0.9"
+                },
+                {
+                  "id": "op-bare-scheme",
+                  "kind": "validate",
+                  "line": 88,
+                  "expression": "if (header.equalsIgnoreCase(AUTHENTICATION_SCHEME_BASIC))",
+                  "source_text": "if (header.equalsIgnoreCase(AUTHENTICATION_SCHEME_BASIC)) {",
+                  "guard": {
+                    "compare": {
+                      "op": "eq",
+                      "left": {
+                        "term": "t-auth-bare"
+                      },
+                      "right": {
+                        "const": false
+                      }
+                    }
+                  },
+                  "outcome": "Raises BadCredentialsException when the header is only the scheme name, so nothing is decoded.",
+                  "source_ref": "spring-7.0.9"
+                }
+              ]
+            },
+            {
+              "id": "st-spring-decode",
+              "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
+              "language": "java",
+              "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.decode",
+              "signature": "byte[] decode(byte[] base64Token)",
+              "lines": {
+                "start_line": 104,
+                "end_line": 111
+              },
+              "parameters": [
+                {
+                  "name": "base64Token",
+                  "type": "byte[]",
+                  "index": 0,
+                  "role": "tainted"
+                }
+              ],
+              "calls_next": {
+                "line": 106,
+                "expression": "Base64.getDecoder().decode(base64Token)",
+                "via": "direct",
+                "passes": [
+                  {
+                    "from": "base64Token",
+                    "as": "src",
+                    "transform": "none"
+                  }
+                ]
+              },
+              "source_ref": "spring-7.0.9"
+            }
+          ],
+          "then": {
+            "flow": "flow-api-bytes",
+            "at_step": "st-decode-bytes"
+          },
+          "note": "Reaches the JDK only through decode(byte[]). The value is read before any credential is checked.",
+          "to_entrypoint": "ep-api"
+        }
+      ],
+      "claims": [
+        {
+          "id": "c-expose-spring",
+          "about": "ep-http-basic",
+          "assertion": {
+            "kind": "code_contains",
+            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
+            "needle": "Base64.getDecoder().decode(base64Token)",
+            "at": "spring-7.0.9"
+          },
+          "verify": {
+            "method": "search_source",
+            "phase": "source_check",
+            "expected": "the converter decodes the Authorization value with the JDK decoder"
+          },
+          "if_false": "lower_confidence",
+          "area": "reachability",
+          "level": "text_match",
+          "basis": "operation_text",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-call-filter",
+          "about": "flow-basic",
+          "assertion": {
+            "kind": "code_contains",
+            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationFilter.java",
+            "needle": "this.authenticationConverter.convert(request)",
+            "at": "spring-7.0.9"
+          },
+          "verify": {
+            "method": "search_source",
+            "phase": "source_check",
+            "expected": "the filter calls the converter"
+          },
+          "if_false": "lower_confidence",
+          "area": "reachability",
+          "level": "text_match",
+          "basis": "operation_text",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-call-convert",
+          "about": "flow-basic",
+          "assertion": {
+            "kind": "code_contains",
+            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
+            "needle": "byte[] decoded = decode(base64Token);",
+            "at": "spring-7.0.9"
+          },
+          "verify": {
+            "method": "search_source",
+            "phase": "source_check",
+            "expected": "convert calls the private decode"
+          },
+          "if_false": "lower_confidence",
+          "area": "reachability",
+          "level": "text_match",
+          "basis": "operation_text",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-reach-http-basic",
+          "about": "ep-http-basic",
+          "area": "reachability",
+          "level": "control_flow",
+          "assertion": {
+            "kind": "entrypoint_reaches_code",
+            "from": "ep-http-basic",
+            "to": "loc-stub"
+          },
+          "verify": {
+            "method": "call_graph_query",
+            "phase": "analysis",
+            "expected": "every call on the way from the entrypoint to the generated stub is present in the source at the step's lines, and every step names the next"
+          },
+          "if_false": "lower_confidence",
+          "basis": "symbol_resolution",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-op-header-present",
+          "about": "op-header-present",
+          "area": "reachability",
+          "level": "text_match",
+          "assertion": {
+            "kind": "operation_matches_source",
+            "operation": "op-header-present"
+          },
+          "verify": {
+            "method": "check_source_text",
+            "phase": "source_check",
+            "expected": "the operation's source_text appears on its line in the Spring tree"
+          },
+          "if_false": "lower_confidence",
+          "basis": "operation_text",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-op-starts-basic",
+          "about": "op-starts-basic",
+          "area": "reachability",
+          "level": "text_match",
+          "assertion": {
+            "kind": "operation_matches_source",
+            "operation": "op-starts-basic"
+          },
+          "verify": {
+            "method": "check_source_text",
+            "phase": "source_check",
+            "expected": "the operation's source_text appears on its line in the Spring tree"
+          },
+          "if_false": "lower_confidence",
+          "basis": "operation_text",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-op-bare-scheme",
+          "about": "op-bare-scheme",
+          "area": "reachability",
+          "level": "text_match",
+          "assertion": {
+            "kind": "operation_matches_source",
+            "operation": "op-bare-scheme"
+          },
+          "verify": {
+            "method": "check_source_text",
+            "phase": "source_check",
+            "expected": "the operation's source_text appears on its line in the Spring tree"
+          },
+          "if_false": "lower_confidence",
+          "basis": "operation_text",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-lines-st-filter",
+          "about": "st-filter",
+          "area": "reachability",
+          "level": "syntax",
+          "assertion": {
+            "kind": "lines_in_function",
+            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationFilter.java",
+            "at": "spring-7.0.9",
+            "function": "org.springframework.security.web.authentication.www.BasicAuthenticationFilter.doFilterInternal",
+            "start_line": 191,
+            "end_line": 248
+          },
+          "verify": {
+            "method": "check_lines",
+            "phase": "source_check",
+            "expected": "lines 191 to 248 lie inside the body of doFilterInternal in the file at the pinned blob"
+          },
+          "if_false": "lower_confidence",
+          "basis": "source_identity",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-lines-st-convert",
+          "about": "st-convert",
+          "area": "reachability",
+          "level": "syntax",
+          "assertion": {
+            "kind": "lines_in_function",
+            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
+            "at": "spring-7.0.9",
+            "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.convert",
+            "start_line": 79,
+            "end_line": 102
+          },
+          "verify": {
+            "method": "check_lines",
+            "phase": "source_check",
+            "expected": "lines 79 to 102 lie inside the body of convert in the file at the pinned blob"
+          },
+          "if_false": "lower_confidence",
+          "basis": "source_identity",
+          "establishes": "source_fact"
+        },
+        {
+          "id": "c-lines-st-spring-decode",
+          "about": "st-spring-decode",
+          "area": "reachability",
+          "level": "syntax",
+          "assertion": {
+            "kind": "lines_in_function",
+            "path": "web/src/main/java/org/springframework/security/web/authentication/www/BasicAuthenticationConverter.java",
+            "at": "spring-7.0.9",
+            "function": "org.springframework.security.web.authentication.www.BasicAuthenticationConverter.decode",
+            "start_line": 104,
+            "end_line": 111
+          },
+          "verify": {
+            "method": "check_lines",
+            "phase": "source_check",
+            "expected": "lines 104 to 111 lie inside the body of decode in the file at the pinned blob"
+          },
+          "if_false": "lower_confidence",
+          "basis": "source_identity",
+          "establishes": "source_fact"
+        }
+      ]
+    }
+  ]
 }
